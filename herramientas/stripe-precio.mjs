@@ -25,6 +25,7 @@ const CODIGOS = [
 // 27 oct 2026; cupón j6iq6Rlx). Link: spectrecolor.com/get?codigo=TWOWAVES70.
 // WF30: 30%, Full System y LUT Pack, sin vencimiento (cupón Rorj9vm9). 29 oct: 10 usos (3 usados); 5 nov: +10 → código nuevo promo_1UYePaFethND82y0GtufNQ2N con 17 usos, el viejo desactivado.
 // DP20: 20%, Full System y LUT Pack, sin límite de usos ni vencimiento (4 dic 2026; cupón FQqwCnr2, promo_1Uj3P4FethND82y0G3ObZD2z).
+// MASTERMIND60: 60%, Full System y LUT Pack, sin límite de usos ni vencimiento (15 dic 2026; cupón oLS77Vtn, promo_1UmzIEFethND82y02EvhM2E0).
 
 function preguntar(texto) {
   return new Promise((ok) => {
