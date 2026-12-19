@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Payment complete | SPECTRE</title>
+  <meta name="robots" content="noindex" />
+  <!-- Página a la que Stripe manda al comprador después de pagar (Payment Links → "Después del pago" → redirigir a
+       https://spectrecolor.com/gracias?session_id={CHECKOUT_SESSION_ID}). Mismo mensaje que mostraba Stripe. El idioma
+       sale del que tenía la página al hacer clic en comprar. js/meta-pixel.js manda aquí el Purchase (una sola vez). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cloud.umami.is https://connect.facebook.net; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://www.facebook.com; connect-src 'self' https://gateway.umami.is https://cloud.umami.is https://ytmqltxidizdaxueooso.supabase.co https://www.facebook.com https://connect.facebook.net; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" href="/img/marca/icono-48.png" type="image/png" sizes="48x48" />
+  <link rel="icon" href="/img/marca/icono-96.png" type="image/png" sizes="96x96" />
+  <link rel="icon" href="/img/marca/icono-192.png" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="theme-color" content="#0b0b0a" />
+  <script>
+    document.documentElement.classList.add("js", "sin-intro");
+    // idioma con el que pagó (lo guarda js/meta-pixel.js al hacer clic en comprar); ?lang=es también sirve
+    (function () {
+      var l = new URLSearchParams(location.search).get("lang");
+      try { l = l || localStorage.getItem("spectre-idioma-pago"); } catch (e) {}
+      if (l === "es") document.documentElement.lang = "es";
+    })();
+  </script>
+  <link rel="preload" href="/fonts/archivo-latin-0186fb.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/ibm-plex-mono-latin-bc87d8.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/css/estilo.css?v=20261027161120" />
+  <style>
+    html[lang="es"] [lang="en"], html[lang="en"] [lang="es"] { display: none; }
+  </style>
+  <!-- Umami: analítica sin cookies (cloud.umami.is) — visitas, clics de checkout y embudo -->
+  <script defer src="https://cloud.umami.is/script.js" data-exclude-hash="true" data-website-id="add40efe-f309-476f-95a6-6367262a4434" data-domains="spectrecolor.com"></script>
+  <script src="/js/latido.js?v=20261023084924" defer></script>
+  <script src="/js/meta-config.js?v=20261218183136"></script>
+  <script src="/js/meta-pixel.js?v=20261218183136" defer></script>
+</head>
+<body class="listo pagina-acceso" data-pagina="gracias">
+  <main class="acceso">
+    <section class="acceso-candado">
+      <svg class="acceso-icono" viewBox="18 18 64 64" fill="none" aria-hidden="true">
+        <circle cx="50" cy="50" r="24" stroke="currentColor" stroke-width="2"/>
+        <line x1="50" y1="20" x2="50" y2="80" stroke="currentColor" stroke-width="1.2"/>
+      </svg>
+      <p class="kicker"><span lang="en">PAYMENT COMPLETE</span><span lang="es">PAGO COMPLETADO</span></p>
+      <h1 class="titulo"><span lang="en">Thank you. You're in.</span><span lang="es">Gracias. Ya estás dentro.</span></h1>
+      <p class="acceso-texto" lang="en">Check your email (and spam) for the link to create your SPECTRE password, then log in at spectrecolor.com/access. Already have an account? Just log in with your email and password.</p>
+      <p class="acceso-texto" lang="es">Revisa tu correo (y la carpeta de spam): te llegó el link para crear tu contraseña de SPECTRE. Después entra en spectrecolor.com/access. ¿Ya tienes cuenta? Solo entra con tu correo y tu contraseña.</p>
+      <p class="acceso-ayuda"><a href="/access"><span lang="en">Go to my account</span><span lang="es">Ir a mi cuenta</span></a> · <a href="mailto:support@spectrecolor.com">support@spectrecolor.com</a></p>
+    </section>
+  </main>
+</body>
+</html>

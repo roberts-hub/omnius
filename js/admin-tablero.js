@@ -549,6 +549,20 @@
       }
     }
     ventasTabla('#todas-ventas', p, 0, true);
+    // Meta: solo existe en el panel /admin (RPC admin_meta); en el tablero de Claude la tarjeta se queda oculta
+    const mt = dash.data('meta'), m = mt.status === 'ok' ? mt.data[0] : null;
+    $('#meta').hidden = !m;
+    if (m) {
+      const tb = $('#meta-filas'); tb.replaceChildren();
+      for (const [nombre, k] of [['Clic en comprar (InitiateCheckout)', 'checkout'], ['Compras (Purchase)', 'compras']]) {
+        const tr = document.createElement('tr');
+        celda(tr, nombre); celda(tr, NUM(Number(m.hoy && m.hoy[k]) || 0), 'r'); celda(tr, NUM(Number(m.dias7 && m.dias7[k]) || 0), 'r');
+        tb.append(tr);
+      }
+      const f = Number(m.fallos7) || 0;
+      $('#meta-fallos').textContent = f ? `${NUM(f)} ${f === 1 ? 'envío falló' : 'envíos fallaron'} en 7 días (Meta no lo recibió)` : 'Sin fallos en 7 días';
+      $('#meta-ultimo').textContent = m.ultimo ? 'Último ' + new Date(m.ultimo).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Sin eventos todavía';
+    }
   }
 
   // lista estilo Umami: nombre, número y porcentaje, con una barra de fondo del tamaño de su parte
