@@ -8,7 +8,7 @@
   <!-- Página a la que Stripe manda al comprador después de pagar (Payment Links → "Después del pago" → redirigir a
        https://spectrecolor.com/gracias?session_id={CHECKOUT_SESSION_ID}). Mismo mensaje que mostraba Stripe. El idioma
        sale del que tenía la página al hacer clic en comprar. js/meta-pixel.js manda aquí el Purchase (una sola vez). -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cloud.umami.is https://connect.facebook.net; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://www.facebook.com; connect-src 'self' https://gateway.umami.is https://cloud.umami.is https://ytmqltxidizdaxueooso.supabase.co https://www.facebook.com https://connect.facebook.net; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cloud.umami.is https://connect.facebook.net; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://www.facebook.com; frame-src https://www.facebook.com; connect-src 'self' https://gateway.umami.is https://cloud.umami.is https://ytmqltxidizdaxueooso.supabase.co https://www.facebook.com https://connect.facebook.net; object-src 'none'; base-uri 'self'; form-action 'self' https://www.facebook.com; upgrade-insecure-requests" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" href="/img/marca/icono-48.png" type="image/png" sizes="48x48" />
