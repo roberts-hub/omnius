@@ -178,7 +178,8 @@ const ventas = sesiones.filter((s) => s.created >= INICIO_VENTAS).sort((a, b) =>
   return {
     n: i + 1, fecha: hora(s.created * 1000), dia: hora(s.created * 1000).slice(0, 10), producto: l.producto,
     monto: s.amount_total / 100, moneda: (s.currency || "").toUpperCase(), codigo, pais: s.customer_details?.address?.country || "",
-    fuente: canalBonito(/^src_/.test(s.client_reference_id || "") ? s.client_reference_id.slice(4) : ""),
+    // client_reference_id: "src_<canal>" y, con el pixel de Meta, "__m_<visita>" al final (se corta)
+    fuente: canalBonito(((r) => (/^src_/.test(r) ? r.slice(4) : ""))(String(s.client_reference_id || "").split("__m_")[0])),
     tipo: prueba ? "prueba" : "real",
     acceso: c ? (c.activa ? "con acceso" : `sin acceso (${c.motivo || "reembolso"})`) : l.prueba ? "prueba borrada" : "SIN CUENTA",
   };
