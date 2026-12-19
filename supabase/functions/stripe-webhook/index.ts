@@ -164,10 +164,12 @@ async function registrarCompra(sesion: any) {
   const correo = String(sesion.customer_details?.email || "").trim().toLowerCase();
   if (!correo) throw new Error("sesión sin correo");
   const { id, nuevo, correoPendiente } = await usuarioDe(correo);
-  // la compra se registra ANTES de mandar correos: si el correo falla, el pago ya no se pierde
-  await sb("/rest/v1/compras?on_conflict=stripe_session", {
+  // la compra se registra ANTES de mandar correos: si el correo falla, el pago ya no se pierde.
+  // return=representation devuelve la fila solo si es nueva (un reintento de Stripe devuelve []): así el correo de
+  // confirmación de abajo sale una sola vez por compra
+  const insertadas = await sb("/rest/v1/compras?on_conflict=stripe_session", {
     method: "POST",
-    headers: { Prefer: "resolution=ignore-duplicates" },
+    headers: { Prefer: "resolution=ignore-duplicates,return=representation" },
     body: JSON.stringify({
       user_id: id,
       email: correo,
@@ -191,7 +193,21 @@ async function registrarCompra(sesion: any) {
     // repita el evento más tarde (la compra ya quedó guardada y no se duplica)
     await sb(`/auth/v1/recover?redirect_to=${encodeURIComponent(ACCESO)}`, { method: "POST", body: JSON.stringify({ email: correo }) });
   }
-  return `${edicion} para ${correo}${nuevo ? " (cuenta nueva, invitación enviada)" : " (cuenta existente)"}`;
+  // cuenta que ya entraba con su contraseña (p. ej. tenía el LUT Pack y compró el Full System con el link normal):
+  // no necesita link para crear contraseña, pero sí saber que la compra quedó. Mismo correo que el upgrade
+  // ("Your SPECTRE purchase is ready", plantilla magic_link sin link de acceso). Si no sale, la compra ya quedó
+  // registrada y Stripe recibe 200 igual: solo se anota.
+  let confirmacion = "";
+  if (!nuevo && !correoPendiente && Array.isArray(insertadas) && insertadas.length > 0) {
+    try {
+      await sb("/auth/v1/otp", { method: "POST", body: JSON.stringify({ email: correo, create_user: false }) });
+      confirmacion = ", correo de confirmación enviado";
+    } catch (e) {
+      confirmacion = ", SIN correo de confirmación";
+      console.error("compra registrada pero el correo de confirmación no salió", String(e));
+    }
+  }
+  return `${edicion} para ${correo}${nuevo ? " (cuenta nueva, invitación enviada)" : ` (cuenta existente${confirmacion})`}`;
 }
 
 async function desactivar(pagoId: string, motivo: string) {
