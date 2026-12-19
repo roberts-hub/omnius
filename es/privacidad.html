@@ -15,7 +15,7 @@
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cloud.umami.is; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://i.ytimg.com; media-src 'self'; frame-src https://www.youtube-nocookie.com; connect-src 'self' https://gateway.umami.is https://cloud.umami.is https://ytmqltxidizdaxueooso.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cloud.umami.is https://connect.facebook.net; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://i.ytimg.com https://www.facebook.com; media-src 'self'; frame-src https://www.youtube-nocookie.com; connect-src 'self' https://gateway.umami.is https://cloud.umami.is https://ytmqltxidizdaxueooso.supabase.co https://www.facebook.com https://connect.facebook.net; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" href="/img/marca/icono-48.png" type="image/png" sizes="48x48" />
@@ -31,6 +31,8 @@
   <!-- Umami: analítica sin cookies (cloud.umami.is) — visitas, clics de checkout y embudo -->
   <script defer src="https://cloud.umami.is/script.js" data-exclude-hash="true" data-website-id="add40efe-f309-476f-95a6-6367262a4434" data-domains="spectrecolor.com"></script>
   <script src="/js/latido.js?v=20261023084924" defer></script>
+  <script src="/js/meta-config.js?v=20261218183136"></script>
+  <script src="/js/meta-pixel.js?v=20261218183136" defer></script>
 </head>
 <body class="listo pagina-legal">
 
@@ -53,7 +55,7 @@
 
   <!-- ══════════ AVISO DE PRIVACIDAD (versión en español de la sección 14 de /terms; mantener ambas iguales) ══════════ -->
   <main class="legal">
-    <p class="kicker">ÚLTIMA ACTUALIZACIÓN: 21 DE OCTUBRE DE 2026</p>
+    <p class="kicker">ÚLTIMA ACTUALIZACIÓN: 18 DE DICIEMBRE DE 2026</p>
     <h1 class="titulo">Aviso de privacidad.</h1>
     <p class="legal-intro">
       Este aviso explica qué datos personales recabo cuando compras o usas SPECTRE, para qué los uso y cómo puedes ejercer
@@ -76,6 +78,7 @@
         <li><strong>Tu cuenta:</strong> tu correo electrónico y tu contraseña, que se guarda cifrada (nadie, ni yo, puede leerla).</li>
         <li><strong>Al usar el área de miembros:</strong> la fecha y hora de cada inicio de sesión, la dirección IP, el tipo de dispositivo y navegador usados, y qué archivos descargas.</li>
         <li><strong>Al visitar el sitio:</strong> estadísticas anónimas de visitas (páginas vistas, país, tipo de dispositivo y el sitio desde el que llegaste), medidas con Umami sin cookies y sin identificarte.</li>
+        <li><strong>Medición de anuncios (Meta):</strong> el Pixel de Meta y la API de conversiones de Meta registran las páginas que ves en el sitio público, tus clics en "Comprar" y las compras completadas (producto, monto y moneda). Para eso Meta recibe tu dirección IP, tu tipo de navegador y dispositivo, las cookies propias de Meta (_fbp y _fbc) y, cuando compras, tu correo y tu país cifrados (un código irreversible, nunca el texto) para saber si la compra vino de un anuncio. En la Unión Europea, el EEE, Reino Unido y Suiza esto solo ocurre si aceptas el aviso de cookies.</li>
         <li><strong>Mientras tienes una página abierta:</strong> una señal anónima cada 30 segundos (un número al azar que cambia cada 24 horas, la página en la que estás, tu país aproximado según la zona horaria de tu dispositivo, el tipo de dispositivo y el sitio desde el que llegaste), para saber cuántas personas hay en el sitio en ese momento. No incluye tu dirección IP, correo ni nombre, y se borra a los 3 días.</li>
         <li><strong>Cuando me escribes:</strong> tu correo y el contenido de tu mensaje.</li>
       </ul>
@@ -91,7 +94,11 @@
         <li>Entender, de forma agregada, cómo se usa el sitio para mejorarlo.</li>
         <li>Cumplir con obligaciones fiscales y legales.</li>
       </ul>
-      <p><strong>Finalidad secundaria</strong> (solo si la aceptaste al comprar): enviarte por correo novedades y nuevos looks. Puedes negarte o darte de baja en cualquier momento desde esos correos o escribiéndome; esto nunca afecta tu compra.</p>
+      <p><strong>Finalidades secundarias</strong> (puedes negarte y nunca afecta tu compra):</p>
+      <ul>
+        <li>Solo si la aceptaste al comprar: enviarte por correo novedades y nuevos looks. Puedes darte de baja en cualquier momento desde esos correos o escribiéndome.</li>
+        <li>Medir y mejorar mis anuncios en Meta (Facebook e Instagram). Puedes negarte bloqueando las cookies de terceros en tu navegador o escribiéndome a <a href="mailto:support@spectrecolor.com">support@spectrecolor.com</a>.</li>
+      </ul>
     </section>
 
     <section>
@@ -100,7 +107,8 @@
         Nunca vendo ni rento tus datos. Solo los comparto con los proveedores que hacen funcionar este servicio, bajo sus propios
         términos de privacidad y seguridad: <strong>Stripe</strong> (pagos), <strong>Supabase</strong> (cuentas y base de datos,
         servidores en Estados Unidos), <strong>Google</strong> (correo y respaldos cifrados), <strong>GitHub</strong> (alojamiento
-        de este sitio), <strong>Umami</strong> (estadísticas anónimas) y <strong>YouTube</strong> (reproductor de los tutoriales, en
+        de este sitio), <strong>Umami</strong> (estadísticas anónimas), <strong>Meta Platforms</strong> (medición de anuncios, como se
+        describe en el punto 2) y <strong>YouTube</strong> (reproductor de los tutoriales, en
         modo de privacidad mejorada; al reproducir un video aplica la política de YouTube). Algunos de estos proveedores guardan
         datos fuera de México, incluido Estados Unidos. Estas transferencias son necesarias para darte el servicio que compraste.
         También puedo revelar datos cuando la ley o una autoridad lo requiera.
@@ -112,7 +120,9 @@
       <p>
         Los registros de tu cuenta, compras e inicios de sesión se conservan mientras tu cuenta exista. Los registros de compra y
         facturación se guardan el tiempo que exige la ley fiscal (en México, al menos cinco años). Los respaldos cifrados se
-        conservan solo para restablecer el servicio en caso de falla y no se usan para nada más.
+        conservan solo para restablecer el servicio en caso de falla y no se usan para nada más. Los datos de visita que uso
+        para medir anuncios (cookies de Meta, dirección IP y navegador) se borran de mis sistemas a los 30 días; Meta conserva
+        lo que recibe según su propia política.
       </p>
     </section>
 
@@ -131,9 +141,13 @@
     <section>
       <h2>7. Cookies y almacenamiento en tu navegador</h2>
       <p>
-        Este sitio no usa cookies de publicidad ni de rastreo. El área de miembros guarda en tu propio navegador tu sesión
+        Las páginas públicas usan las cookies de publicidad de Meta (_fbp y _fbc) para medir mis anuncios. En la Unión Europea,
+        el EEE, Reino Unido y Suiza solo se activan si aceptas el aviso de cookies; tu decisión se guarda en tu navegador y
+        puedes cambiarla borrando los datos de este sitio. En el resto del mundo puedes bloquearlas en la configuración de tu
+        navegador o pedirme por correo que deje de medir. El área de miembros guarda en tu propio navegador tu sesión
         (solo si eliges "Keep me logged in on this device"; si no, se borra al cerrar el navegador), tu aceptación de los Términos y el idioma que
-        prefieres para los videos. Todo el sitio guarda además el número al azar de la señal anónima de visitas (cambia cada 24 horas) y, por 30 días, el canal por el que llegaste (por ejemplo YouTube o Instagram).
+        prefieres para los videos. Todo el sitio guarda además el número al azar de la señal anónima de visitas (cambia cada 24 horas) y, por 30 días, el canal por el que llegaste (por ejemplo YouTube o Instagram). Si la medición de Meta está activa,
+        guarda también por 7 días un código de visita al azar que une tu visita con tu compra.
       </p>
     </section>
 
@@ -171,6 +185,6 @@
     <p class="cierre-powered"><a href="https://twowaves.mx" target="_blank" rel="noopener"><svg viewBox="0 0 41 34" aria-hidden="true"><rect x="0" y="0.8" width="29" height="6.2"/><rect x="10.7" y="0.8" width="7.6" height="33"/><circle cx="36.9" cy="3.9" r="3.9"/></svg><span>HECHO POR <strong>TWO WAVES</strong></span></a></p>
   </footer>
 
-  <script src="/js/main.js?v=20261027161120" defer></script>
+  <script src="/js/main.js?v=20261218183136" defer></script>
 </body>
 </html>

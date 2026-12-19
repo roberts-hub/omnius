@@ -420,6 +420,12 @@
         <p class="nota">Usos de cada código. Valen en el Full System y el LUT Pack.</p>
         <div class="sx-tabla"><table data-source="codigos" data-row-key="codigo"><thead><tr><th data-field="codigo">Código</th><th data-field="descuento">Descuento</th><th class="r" data-field="usados">Usados</th><th class="r" data-field="limite">Límite</th><th class="r" data-field="restantes">Quedan</th><th data-field="estado">Estado</th></tr></thead><tbody></tbody></table></div>
       </div>
+      <div class="sx-card sola" id="meta" hidden>
+        <div class="cab"><h2>Meta (anuncios)</h2><span class="lado" id="meta-ultimo">—</span></div>
+        <p class="nota">Eventos que el servidor le mandó a Meta por la API de conversiones. Las compras de aquí deben coincidir con las ventas.</p>
+        <div class="sx-tabla"><table><thead><tr><th>Evento</th><th class="r">Hoy</th><th class="r">7 días</th></tr></thead><tbody id="meta-filas"></tbody></table></div>
+        <p class="sx-total" id="meta-fallos"></p>
+      </div>
       <div class="sx-card sola" id="todas-ventas">
         <div class="cab"><h2>Todas las ventas del periodo</h2><span class="lado">Desde Stripe</span></div>
         <p class="nota">Producto, monto, código, canal, país y si la cuenta tiene acceso.</p>
@@ -1061,6 +1067,20 @@
       }
     }
     ventasTabla('#todas-ventas', p, 0, true);
+    // Meta: solo existe en el panel /admin (RPC admin_meta); en el tablero de Claude la tarjeta se queda oculta
+    const mt = dash.data('meta'), m = mt.status === 'ok' ? mt.data[0] : null;
+    $('#meta').hidden = !m;
+    if (m) {
+      const tb = $('#meta-filas'); tb.replaceChildren();
+      for (const [nombre, k] of [['Clic en comprar (InitiateCheckout)', 'checkout'], ['Compras (Purchase)', 'compras']]) {
+        const tr = document.createElement('tr');
+        celda(tr, nombre); celda(tr, NUM(Number(m.hoy && m.hoy[k]) || 0), 'r'); celda(tr, NUM(Number(m.dias7 && m.dias7[k]) || 0), 'r');
+        tb.append(tr);
+      }
+      const f = Number(m.fallos7) || 0;
+      $('#meta-fallos').textContent = f ? `${NUM(f)} ${f === 1 ? 'envío falló' : 'envíos fallaron'} en 7 días (Meta no lo recibió)` : 'Sin fallos en 7 días';
+      $('#meta-ultimo').textContent = m.ultimo ? 'Último ' + new Date(m.ultimo).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Sin eventos todavía';
+    }
   }
 
   // lista estilo Umami: nombre, número y porcentaje, con una barra de fondo del tamaño de su parte

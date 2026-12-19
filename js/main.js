@@ -71,7 +71,11 @@ const ORIGEN = (() => {
     return ["src", limpio(o.fuente), limpio(o.medio), limpio(o.campana)].filter(Boolean).join("_").slice(0, 120);
   } catch (_) { return ""; }
 })();
-const conOrigen = (u) => (ORIGEN && u && u.includes("buy.stripe.com") ? u + (u.includes("?") ? "&" : "?") + "client_reference_id=" + ORIGEN : u);
+// Meta Pixel (js/meta-pixel.js): si está activo y hay permiso, agrega "__m_<visita>" para que el servidor una la compra
+// con las cookies de Meta de esta visita. Sin pixel queda exactamente igual que antes.
+const visitaMeta = () => { const v = window.SPECTRE_META && window.SPECTRE_META.visita; return /^m_[A-Za-z0-9]{8,40}$/.test(v || "") ? v : ""; };
+const referenciaPago = () => [ORIGEN, visitaMeta()].filter(Boolean).join("__");
+const conOrigen = (u) => { const ref = referenciaPago(); return ref && u && u.includes("buy.stripe.com") ? u + (u.includes("?") ? "&" : "?") + "client_reference_id=" + ref : u; };
 // ── código de descuento por link: spectrecolor.com/get?codigo=EARLY-20 (también ?code= o ?promo=) ──
 // Se guarda 48 h en este dispositivo y viaja a Stripe como prefilled_promo_code: el comprador lo ve ya puesto en el pago
 // (y lo puede quitar). Stripe decide si vale (vigencia, usos, producto); mayúsculas o minúsculas da igual.
@@ -153,6 +157,8 @@ if (caja && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
 // Sin links, los botones conservan su href y no se descarga nada.
 const esLemon = (u) => urlLista(u) && /lemonsqueezy\.com/.test(u);
 if (botonesCheckout.length) actualizarCheckout();
+// el pixel de Meta puede quedar listo después (aviso de cookies en Europa): se vuelven a armar los links de pago
+window.addEventListener("spectre-meta-listo", () => { if (botonesCheckout.length) actualizarCheckout(); });
 if (botonesCheckout.length && Object.values(CHECKOUT_URLS).some(esLemon)) {
   const s = document.createElement("script");
   s.src = "https://assets.lemonsqueezy.com/lemon.js";

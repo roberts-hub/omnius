@@ -111,6 +111,8 @@
       crudo.vivo_hoy = { status: "ok", data: r.vivo_hoy || [] };
       // compradores en vivo (nombre, correo, compra…): ya no esperan al archivo de cada hora
       try { crudo.usuarios = { status: "ok", data: (await rpc("admin_usuarios")) || [], vivo: true }; } catch (e) { /* se queda el de cada hora */ }
+      // eventos enviados a Meta (pixel + API de conversiones). Si la función todavía no existe, la tarjeta no aparece.
+      try { const m = await rpc("admin_meta"); crudo.meta = { status: "ok", data: m ? [m] : [] }; } catch (e) { /* sin tarjeta de Meta */ }
       guardarCopia();
     } catch (e) { if (!manejarError(e)) { crudo.ventas = crudo.ventas || { status: "error", data: [] }; } }
     refrescando = false; cargandoVivo = false; avisar();

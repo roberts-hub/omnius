@@ -14,6 +14,10 @@
 // Secretos (supabase secrets): STRIPE_WEBHOOK_SECRET, PLINK_FULL, PLINK_LUTS, PLINK_UPGRADE, SITIO.
 // SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY los pone Supabase solo.
 // Se despliega con --no-verify-jwt (Stripe no manda JWT; la seguridad es la firma).
+//
+// Meta (opcional, secreto META_INTERNO): después de registrar la compra avisa a la función meta-capi, que manda el
+// Purchase a Meta. Igual que el aviso push: no espera la respuesta y nunca afecta la compra ni la respuesta a Stripe.
+import { cuentaDeReferencia, separarReferencia } from "../_shared/referencia.ts";
 
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const SERVICIO = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -99,7 +103,7 @@ async function registrarUpgrade(sesion: any) {
   const yaRevisar = await sb(`/rest/v1/upgrades_revisar?stripe_session=eq.${encodeURIComponent(sesion.id)}&select=id`);
   if (yaRevisar?.length) return "upgrade ya guardado para revisar";
   const correo = String(sesion.customer_details?.email || "").trim().toLowerCase();
-  const referencia = String(sesion.client_reference_id || "").trim();
+  const referencia = cuentaDeReferencia(sesion.client_reference_id);
   const datosPago = {
     stripe_session: sesion.id,
     stripe_payment_intent: sesion.payment_intent ?? null,
@@ -175,7 +179,8 @@ async function registrarCompra(sesion: any) {
       monto: typeof sesion.amount_total === "number" ? sesion.amount_total / 100 : null,
       moneda: sesion.currency ?? null,
       // canal del que vino (links cortos /yt, /ig… o ?utm_source): el sitio lo manda como client_reference_id "src_…"
-      origen: /^src_[a-z0-9_-]{1,120}$/i.test(String(sesion.client_reference_id || "")) ? String(sesion.client_reference_id).slice(4) : null,
+      // (si el Meta Pixel está activo puede venir con "__m_<visita>" al final: se corta, ver _shared/referencia.ts)
+      origen: separarReferencia(sesion.client_reference_id).origen,
       // pregunta del checkout "Email me new looks and updates?" (dropdown): sí = acepta recibir novedades
       novedades: (sesion.custom_fields ?? []).some((f: any) => f.dropdown?.value === "yeskeepmeposted")
         ? true : (sesion.custom_fields ?? []).some((f: any) => f.dropdown?.value) ? false : null,
@@ -221,6 +226,35 @@ function avisarPush(sesionId: string) {
   try { (globalThis as any).EdgeRuntime?.waitUntil?.(tarea); } catch (_) { /* sin EdgeRuntime: igual corre */ }
 }
 
+// Purchase a Meta (función "meta-capi"): mismo patrón que avisarPush. Solo compras que sí quedaron registradas;
+// meta-capi evita mandar dos veces la misma (Stripe puede repetir el evento). Sin META_INTERNO no hace nada.
+const META_INTERNO = Deno.env.get("META_INTERNO") ?? "";
+function avisarMeta(sesion: any, resultado: string) {
+  try {
+    if (!META_INTERNO || !sesion?.id) return;
+    if (/^(sin pagar|link ajeno)|NO aplicado/.test(resultado)) return;
+    const edicion = UPGRADES.has(sesion.payment_link) ? "full" : LINKS[sesion.payment_link];
+    if (!edicion) return;
+    const tarea = fetch(`${URL_SB}/functions/v1/meta-capi`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-meta-token": META_INTERNO, Authorization: "Bearer " + SERVICIO },
+      body: JSON.stringify({
+        id: sesion.id,
+        amount_total: sesion.amount_total,
+        currency: sesion.currency,
+        email: sesion.customer_details?.email ?? null,
+        country: sesion.customer_details?.address?.country ?? null,
+        referencia: sesion.client_reference_id ?? null,
+        edicion,
+      }),
+      signal: AbortSignal.timeout(10000),
+    }).then((r) => r.text()).then((t) => console.log("aviso meta", t.slice(0, 160))).catch((e) => console.error("aviso meta falló", String(e)));
+    try { (globalThis as any).EdgeRuntime?.waitUntil?.(tarea); } catch (_) { /* sin EdgeRuntime: igual corre */ }
+  } catch (e) {
+    console.error("aviso meta no salió", String(e));
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return responder(405, "solo POST");
   const cuerpo = await req.text();
@@ -233,6 +267,7 @@ Deno.serve(async (req) => {
     if (evento.type === "checkout.session.completed" || evento.type === "checkout.session.async_payment_succeeded") {
       resultado = await registrarCompra(o);
       avisarPush(o.id);
+      avisarMeta(o, resultado);
     } else if (evento.type === "charge.refunded" && o.refunded) {
       resultado = await desactivar(o.payment_intent, "reembolso");
     } else if (evento.type === "charge.dispute.created") {
