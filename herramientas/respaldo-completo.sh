@@ -50,7 +50,10 @@ sql() { api /database/query -X POST --data "$(python3 -c 'import json,sys;print(
 api /config/auth | python3 -c 'import json,sys;d=json.load(sys.stdin);d.pop("smtp_pass",None);print(json.dumps(d,indent=1))' > "$DEST/03-supabase/config-auth.json"
 api /secrets | python3 -c 'import json,sys;print(json.dumps([s["name"] for s in json.load(sys.stdin)],indent=1))' > "$DEST/03-supabase/secretos-nombres.json"
 api /functions > "$DEST/03-supabase/funciones.json"
-for t in compras ediciones descargas accesos bloqueos; do
+# TODAS las tablas de public (compras, reviews, datos de Meta, admins, métricas, avisos…), también las que se agreguen después
+TABLAS=$(sql "select string_agg(table_name, ' ' order by table_name) as t from information_schema.tables where table_schema='public' and table_type='BASE TABLE'" | python3 -c 'import json,sys;print(json.load(sys.stdin)[0]["t"])')
+case " $TABLAS " in *" compras "*) ;; *) TABLAS="compras ediciones descargas accesos bloqueos";; esac # si la consulta falla, al menos las de siempre
+for t in $TABLAS; do
   sql "select coalesce(json_agg(t),'[]'::json) as filas from public.$t t" > "$DEST/03-supabase/tabla-$t.json"
 done
 # usuarios con su contraseña cifrada (hash): permite restaurarlos sin que tengan que crear contraseña otra vez
