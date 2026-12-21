@@ -714,7 +714,7 @@
     COA: 'Coahuila', COL: 'Colima', DUR: 'Durango', GUA: 'Guanajuato', GRO: 'Guerrero', HID: 'Hidalgo', JAL: 'Jalisco', MEX: 'Estado de México', MIC: 'Michoacán', MOR: 'Morelos',
     NAY: 'Nayarit', NLE: 'Nuevo León', OAX: 'Oaxaca', PUE: 'Puebla', QUE: 'Querétaro', ROO: 'Quintana Roo', SLP: 'San Luis Potosí', SIN: 'Sinaloa', SON: 'Sonora', TAB: 'Tabasco',
     TAM: 'Tamaulipas', TLA: 'Tlaxcala', VER: 'Veracruz', YUC: 'Yucatán', ZAC: 'Zacatecas' };
-  const region = (r) => { const [p, c] = String(r || '').split('-'); return !c ? '' : p === 'MX' ? (ESTADOS_MX[c] || c) : c; };
+  const region = (r) => { const t = String(r || '').trim(); const m = t.match(/^([A-Z]{2})-([A-Z0-9]{1,3})$/); return !m ? t : m[1] === 'MX' ? (ESTADOS_MX[m[2]] || m[2]) : m[2]; };
   const lugar = (ciudad, reg) => [ciudad, region(reg)].filter((x, i, a) => x && a.indexOf(x) === i).join(', ');
   const EQUIPO_UMAMI = { mobile: 'Celular', desktop: 'Computadora de escritorio', laptop: 'Laptop', tablet: 'Tablet' };
   const NAV_UMAMI = { chrome: 'Chrome', crios: 'Chrome', ios: 'Safari', safari: 'Safari', 'ios-webview': 'app (iPhone)', instagram: 'app de Instagram', facebook: 'app de Facebook', 'edge-chromium': 'Edge', firefox: 'Firefox', fxios: 'Firefox', samsung: 'Samsung Internet', opera: 'Opera', 'chromium-webview': 'app (Android)' };
@@ -844,10 +844,11 @@
           dato('Dispositivo', ua ? equipo(ua).disp : 'Sin dato'), dato('Navegador', ua ? equipo(ua).nav : 'Sin dato'));
         return g; })()));
     // con qué compró (la visita de Umami que llegó a /gracias después de pagar)
-    if (visita && visita.dispositivo) {
+    if (visita && (visita.dispositivo || visita.agente)) {
       const l = el('div', 'pf-lista');
-      l.append(fila('Equipo', null, [EQUIPO_UMAMI[visita.dispositivo] || visita.dispositivo, visita.sistema].filter(Boolean).join(' · ')));
-      if (visita.navegador) l.append(fila('Navegador', null, NAV_UMAMI[visita.navegador] || visita.navegador));
+      const eq = visita.agente ? equipo(visita.agente) : null;
+      l.append(fila('Equipo', null, visita.dispositivo ? [EQUIPO_UMAMI[visita.dispositivo] || visita.dispositivo, visita.sistema].filter(Boolean).join(' · ') : eq.disp));
+      if (visita.navegador || eq) l.append(fila('Navegador', null, visita.navegador ? (NAV_UMAMI[visita.navegador] || visita.navegador) : eq.nav));
       if (visita.pantalla) l.append(fila('Pantalla', null, String(visita.pantalla).replace('x', ' × ')));
       if (visita.visitas) l.append(fila('Visitas al sitio', null, NUM(visita.visitas)));
       perfil.append(seccion('Con qué compró', l));
@@ -900,7 +901,7 @@
 
     const nota = estado === 'cargando' ? 'Cargando el detalle…' : estado === 'error' ? 'No se pudo cargar el detalle. Revisa tu conexión y vuelve a abrir el perfil.'
       : estado === 'sin-detalle' ? 'El detalle completo (compras, dispositivos y descargas) se ve en el panel de spectrecolor.com/admin.'
-      : 'País según el pago en Stripe. Ciudad, idioma y "Con qué compró" según su visita a la página de gracias (Umami, compras desde el 18 dic 2026; se actualiza cada hora). Dispositivo y navegador según cada entrada a su cuenta. "Lugares distintos" cuenta redes de internet diferentes; la IP completa no se muestra.';
+      : 'País según el pago en Stripe. Ciudad, idioma y "Con qué compró" según su visita a la página de gracias (al instante desde el 21 dic 2026; antes, con Umami cada hora, compras desde el 18 dic). Dispositivo y navegador según cada entrada a su cuenta. "Lugares distintos" cuenta redes de internet diferentes; la IP completa no se muestra.';
     perfil.append(el('p', 'pf-nota', nota));
   }
 
