@@ -709,6 +709,16 @@
     const nombre = CANALES_VIVO[base] || (base.charAt(0).toUpperCase() + base.slice(1));
     return k.length > 1 ? `${nombre} (${k.slice(1).join(' ')})` : nombre;
   };
+  // ciudad y estado de la visita de Umami (región ISO: MX-JAL → Jalisco)
+  const ESTADOS_MX = { AGU: 'Aguascalientes', BCN: 'Baja California', BCS: 'Baja California Sur', CAM: 'Campeche', CHP: 'Chiapas', CHH: 'Chihuahua', CMX: 'Ciudad de México', DIF: 'Ciudad de México',
+    COA: 'Coahuila', COL: 'Colima', DUR: 'Durango', GUA: 'Guanajuato', GRO: 'Guerrero', HID: 'Hidalgo', JAL: 'Jalisco', MEX: 'Estado de México', MIC: 'Michoacán', MOR: 'Morelos',
+    NAY: 'Nayarit', NLE: 'Nuevo León', OAX: 'Oaxaca', PUE: 'Puebla', QUE: 'Querétaro', ROO: 'Quintana Roo', SLP: 'San Luis Potosí', SIN: 'Sinaloa', SON: 'Sonora', TAB: 'Tabasco',
+    TAM: 'Tamaulipas', TLA: 'Tlaxcala', VER: 'Veracruz', YUC: 'Yucatán', ZAC: 'Zacatecas' };
+  const region = (r) => { const [p, c] = String(r || '').split('-'); return !c ? '' : p === 'MX' ? (ESTADOS_MX[c] || c) : c; };
+  const lugar = (ciudad, reg) => [ciudad, region(reg)].filter((x, i, a) => x && a.indexOf(x) === i).join(', ');
+  const EQUIPO_UMAMI = { mobile: 'Celular', desktop: 'Computadora de escritorio', laptop: 'Laptop', tablet: 'Tablet' };
+  const NAV_UMAMI = { chrome: 'Chrome', crios: 'Chrome', ios: 'Safari', safari: 'Safari', 'ios-webview': 'app (iPhone)', instagram: 'app de Instagram', facebook: 'app de Facebook', 'edge-chromium': 'Edge', firefox: 'Firefox', fxios: 'Firefox', samsung: 'Samsung Internet', opera: 'Opera', 'chromium-webview': 'app (Android)' };
+  const idiomaBonito = (l) => { try { return new Intl.DisplayNames(['es'], { type: 'language' }).of(l) || l; } catch (e) { return l || ''; } };
   const letraInicial = (f) => (String(f.nombre || f.correo || '?').trim().charAt(0) || '?').toUpperCase();
   const claseEstadoCuenta = (e) => (e === 'activa' ? 'ok' : e === 'bloqueada' ? 'mal' : 'av');
 
@@ -747,7 +757,7 @@
       const cor = document.createElement('small'); cor.textContent = f.nombre ? f.correo : (f.compro || '');
       const det = document.createElement('small');
       const partes = [];
-      if (f.x.pais) partes.push((bandera(f.x.pais) || '') + ' ' + nombrePais(f.x.pais));
+      if (f.x.pais || f.x.ciudad) partes.push(((bandera(f.x.pais) || '') + ' ' + (f.x.ciudad || nombrePais(f.x.pais))).trim());
       if (f.x.agente) partes.push(equipo(f.x.agente).disp);
       partes.push('cuenta ' + cuando(f.x.creada || f.cuenta_creada));
       det.textContent = partes.join(' · ');
@@ -826,11 +836,22 @@
     const origen = (compras.slice().reverse().find((c) => c.origen) || {}).origen || f.x.canal;
     const accesos = (d && d.accesos) || [];
     const ua = (accesos[0] || {}).agente || f.x.agente;
+    const visita = (compras.find((c) => c.visita) || {}).visita || (f.x.ciudad ? { ciudad: f.x.ciudad, region: f.x.region } : null);
     perfil.append(seccion('Quién es',
       (() => { const g = el('div', 'pf-datos');
-        g.append(dato('País', pais ? conBandera(pais, nombrePais(pais)) : 'Sin dato'), dato('Llegó por', canal(origen)),
+        g.append(dato('País', pais ? conBandera(pais, nombrePais(pais)) : 'Sin dato'), dato('Ciudad', visita && visita.ciudad ? lugar(visita.ciudad, visita.region) : 'Sin dato'),
+          dato('Llegó por', canal(origen)), dato('Idioma', visita && visita.idioma ? idiomaBonito(visita.idioma) : 'Sin dato'),
           dato('Dispositivo', ua ? equipo(ua).disp : 'Sin dato'), dato('Navegador', ua ? equipo(ua).nav : 'Sin dato'));
         return g; })()));
+    // con qué compró (la visita de Umami que llegó a /gracias después de pagar)
+    if (visita && visita.dispositivo) {
+      const l = el('div', 'pf-lista');
+      l.append(fila('Equipo', null, [EQUIPO_UMAMI[visita.dispositivo] || visita.dispositivo, visita.sistema].filter(Boolean).join(' · ')));
+      if (visita.navegador) l.append(fila('Navegador', null, NAV_UMAMI[visita.navegador] || visita.navegador));
+      if (visita.pantalla) l.append(fila('Pantalla', null, String(visita.pantalla).replace('x', ' × ')));
+      if (visita.visitas) l.append(fila('Visitas al sitio', null, NUM(visita.visitas)));
+      perfil.append(seccion('Con qué compró', l));
+    }
 
     // compras
     if (compras.length) {
@@ -879,7 +900,7 @@
 
     const nota = estado === 'cargando' ? 'Cargando el detalle…' : estado === 'error' ? 'No se pudo cargar el detalle. Revisa tu conexión y vuelve a abrir el perfil.'
       : estado === 'sin-detalle' ? 'El detalle completo (compras, dispositivos y descargas) se ve en el panel de spectrecolor.com/admin.'
-      : 'País según el pago en Stripe. Dispositivo y navegador según cada entrada a su cuenta. "Lugares distintos" cuenta redes de internet diferentes; la IP completa no se muestra.';
+      : 'País según el pago en Stripe. Ciudad, idioma y "Con qué compró" según su visita a la página de gracias (Umami, compras desde el 18 dic 2026; se actualiza cada hora). Dispositivo y navegador según cada entrada a su cuenta. "Lugares distintos" cuenta redes de internet diferentes; la IP completa no se muestra.';
     perfil.append(el('p', 'pf-nota', nota));
   }
 

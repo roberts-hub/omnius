@@ -24,7 +24,7 @@
 
   // copia de los últimos números en este dispositivo: el panel abre al instante con ellos y se actualiza en cuanto llegan
   // los nuevos (sin la lista de cuentas, que lleva correos de clientes)
-  const guardarCopia = () => { try { const c = {}; for (const [k, v] of Object.entries(crudo)) if (k !== "usuarios" && k !== "compradores" && v.status === "ok") c[k] = v.data; localStorage.setItem(COPIA, JSON.stringify(c)); } catch (_) {} };
+  const guardarCopia = () => { try { const c = {}; for (const [k, v] of Object.entries(crudo)) if (k !== "usuarios" && k !== "compradores" && k !== "compras_umami" && v.status === "ok") c[k] = v.data; localStorage.setItem(COPIA, JSON.stringify(c)); } catch (_) {} };
   const leerCopia = () => { try { return JSON.parse(localStorage.getItem(COPIA) || "null"); } catch (_) { return null; } };
 
   // versión nueva publicada: la app de la pantalla de inicio guarda la página vieja, así que al abrir o volver se revisa

@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PRIV = (f) => join(RAIZ, "privado", f);
-const ARCHIVOS = ["usuarios", "trafico", "eventos", "paginas", "fuentes", "paises", "dispositivos", "ciudades", "navegadores", "sistemas",
+const ARCHIVOS = ["usuarios", "trafico", "eventos", "paginas", "fuentes", "paises", "dispositivos", "ciudades", "navegadores", "sistemas", "compras_umami",
   "salud", "respaldos", "codigos", "ventas_stripe", "en_vivo", "tipo_cambio"];
 
 const { ref } = JSON.parse(readFileSync(PRIV("supabase.json"), "utf8"));
