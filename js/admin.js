@@ -24,7 +24,7 @@
 
   // copia de los últimos números en este dispositivo: el panel abre al instante con ellos y se actualiza en cuanto llegan
   // los nuevos (sin la lista de cuentas, que lleva correos de clientes)
-  const guardarCopia = () => { try { const c = {}; for (const [k, v] of Object.entries(crudo)) if (k !== "usuarios" && v.status === "ok") c[k] = v.data; localStorage.setItem(COPIA, JSON.stringify(c)); } catch (_) {} };
+  const guardarCopia = () => { try { const c = {}; for (const [k, v] of Object.entries(crudo)) if (k !== "usuarios" && k !== "compradores" && v.status === "ok") c[k] = v.data; localStorage.setItem(COPIA, JSON.stringify(c)); } catch (_) {} };
   const leerCopia = () => { try { return JSON.parse(localStorage.getItem(COPIA) || "null"); } catch (_) { return null; } };
 
   // versión nueva publicada: la app de la pantalla de inicio guarda la página vieja, así que al abrir o volver se revisa
@@ -130,6 +130,8 @@
       // compradores en vivo (nombre, correo, compra…): ya no esperan al archivo de cada hora
       try { crudo.usuarios = { status: "ok", data: (await rpc("admin_usuarios")) || [], vivo: true }; } catch (e) { /* se queda el de cada hora */ }
       // eventos enviados a Meta (pixel + API de conversiones). Si la función todavía no existe, la tarjeta no aparece.
+      // una fila por comprador (para ordenar Cuentas por la más nueva y mostrar país y dispositivo). Si la función no existe, la lista usa la fecha.
+      try { crudo.compradores = { status: "ok", data: (await rpc("admin_compradores")) || [] }; } catch (e) { /* sin datos extra */ }
       try { const m = await rpc("admin_meta"); crudo.meta = { status: "ok", data: m ? [m] : [] }; } catch (e) { /* sin tarjeta de Meta */ }
       guardarCopia();
     } catch (e) { if (!manejarError(e)) { crudo.ventas = crudo.ventas || { status: "error", data: [] }; } }

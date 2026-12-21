@@ -672,22 +672,215 @@
       .on('pointerleave', () => (tip.style.opacity = 0));
   }
 
+  // ── cuentas: lista (celular) y tabla (computadora), la cuenta más nueva arriba; al tocar una se abre su perfil ──
+  const PRODUCTO = { full: 'Full System', luts: 'LUT Pack' };
+  const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  // fecha relativa: "hace 5 min", "hace 3 h", "ayer", "hace 4 días", y si es más vieja, "18 dic"
+  const cuando = (v) => {
+    if (!v) return '—';
+    const t = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(v) ? v + 'T12:00:00-06:00' : String(v).replace(' ', 'T') + (/[zZ+]|-\d\d:?\d\d$/.test(String(v).slice(10)) ? '' : '-06:00'));
+    if (isNaN(t)) return String(v);
+    const min = Math.round((Date.now() - t) / 60000);
+    if (min < 1) return 'ahora';
+    if (min < 60) return `hace ${min} min`;
+    if (min < 60 * 24) return `hace ${Math.round(min / 60)} h`;
+    const dias = Math.round(min / 1440);
+    if (dias === 1) return 'ayer';
+    if (dias < 7) return `hace ${dias} días`;
+    const f = new Date(t);
+    return `${f.getDate()} ${MESES[f.getMonth()]}` + (f.getFullYear() !== new Date().getFullYear() ? ` ${f.getFullYear()}` : '');
+  };
+  const fechaHora = (v) => { const t = Date.parse(v); return isNaN(t) ? (v || '—') : new Date(t).toLocaleString('es-MX', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'America/Mexico_City' }); };
+  // dispositivo y navegador a partir del "user agent" que el navegador manda al entrar
+  const equipo = (ua) => {
+    ua = String(ua || '');
+    if (!ua) return { disp: 'Sin dato', nav: '', texto: 'Sin dato', movil: false };
+    const disp = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? (/Mobile/.test(ua) ? 'Celular Android' : 'Tablet Android')
+      : /Macintosh|Mac OS X/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /CrOS/.test(ua) ? 'Chromebook' : /Linux/.test(ua) ? 'Linux' : 'Otro';
+    const nav = /Instagram/.test(ua) ? 'app de Instagram' : /FBAN|FBAV/.test(ua) ? 'app de Facebook' : /TikTok|musical_ly|BytedanceWebview/.test(ua) ? 'app de TikTok'
+      : /Edg\//.test(ua) ? 'Edge' : /OPR\/|Opera/.test(ua) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /CriOS|Chrome\//.test(ua) ? 'Chrome'
+      : /FxiOS|Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'otro navegador';
+    return { disp, nav, texto: `${disp} · ${nav}`, movil: /iPhone|Android.*Mobile/.test(ua) };
+  };
+  const canal = (o) => {
+    const k = String(o || '').replace(/^src_/, '').split('__')[0].split('_').filter((x) => x && x !== 'auto' && x !== 'aut');
+    if (!k.length) return 'Directo o sin dato';
+    const base = { ig: 'instagram', yt: 'youtube', fb: 'facebook', tt: 'tiktok', wa: 'whatsapp' }[k[0]] || k[0];
+    const nombre = CANALES_VIVO[base] || (base.charAt(0).toUpperCase() + base.slice(1));
+    return k.length > 1 ? `${nombre} (${k.slice(1).join(' ')})` : nombre;
+  };
+  const letraInicial = (f) => (String(f.nombre || f.correo || '?').trim().charAt(0) || '?').toUpperCase();
+  const claseEstadoCuenta = (e) => (e === 'activa' ? 'ok' : e === 'bloqueada' ? 'mal' : 'av');
+
+  let cuentasVisibles = [];
   function dibujarCuentas() {
     const cr = dash.data('cuentas_resumen');
     $$('[data-source="cuentas_resumen"]').forEach((el) => { if (cr.status === 'ok' && cr.data[0]) el.textContent = NUM(cr.data[0][el.dataset.field]); });
     const u = dash.data('usuarios');
     if (u.status !== 'ok') return;
+    const extra = new Map();
+    const cp = dash.data('compradores');
+    if (cp.status === 'ok') for (const c of cp.data) if (c && c.correo) extra.set(String(c.correo).toLowerCase(), c);
+    // la cuenta más nueva arriba (con hora exacta si llegó admin_compradores; si no, por día)
+    const filas = u.data.filter((x) => x.correo && x.tipo !== 'prueba').map((f) => ({ ...f, x: extra.get(String(f.correo).toLowerCase()) || {} }))
+      .map((f) => ({ ...f, orden: Date.parse(f.x.creada || '') || Date.parse((f.cuenta_creada || '') + 'T23:59:59-06:00') || 0 }))
+      .sort((a, b) => b.orden - a.orden);
+    cuentasVisibles = filas;
+
     const tb = $('#tabla-cuentas tbody'); tb.replaceChildren();
-    // los compradores más recientes arriba (las cuentas con alerta primero)
-    const filas = u.data.filter((x) => x.correo && x.tipo !== 'prueba')
-      .sort((a, b) => (b.alerta ? 1 : 0) - (a.alerta ? 1 : 0) || String(b.cuenta_creada || '').localeCompare(String(a.cuenta_creada || '')));
     for (const f of filas) {
-      const tr = document.createElement('tr'); tr.dataset.key = f.correo;
+      const tr = document.createElement('tr'); tr.dataset.key = f.correo; tr.tabIndex = 0;
       celda(tr, f.nombre || '—'); celda(tr, f.correo, 'id'); celda(tr, f.compro);
       celda(tr, f.cuenta_creada, 'ocultable gris'); celda(tr, f.ultima_entrada, 'ocultable gris'); celda(tr, NUM(Number(f.entradas_24h) || 0), 'r'); celda(tr, NUM(Number(f.descargas_total) || 0), 'r');
       celda(tr, f.alerta ? etiqueta(f.alerta, 'mal') : '—', 'ocultable');
+      tr.addEventListener('click', () => abrirPerfil(f.correo));
+      tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') abrirPerfil(f.correo); });
       tb.append(tr);
     }
+
+    const lista = $('#lista-cuentas'); lista.replaceChildren();
+    for (const f of filas) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'sx-cta';
+      const ini = document.createElement('span'); ini.className = 'sx-ini'; ini.textContent = letraInicial(f);
+      const txt = document.createElement('span'); txt.className = 'txt';
+      const nom = document.createElement('b'); nom.textContent = f.nombre || f.correo;
+      const cor = document.createElement('small'); cor.textContent = f.nombre ? f.correo : (f.compro || '');
+      const det = document.createElement('small');
+      const partes = [];
+      if (f.x.pais) partes.push((bandera(f.x.pais) || '') + ' ' + nombrePais(f.x.pais));
+      if (f.x.agente) partes.push(equipo(f.x.agente).disp);
+      partes.push('cuenta ' + cuando(f.x.creada || f.cuenta_creada));
+      det.textContent = partes.join(' · ');
+      if (f.alerta) { det.textContent = '⚠ ' + f.alerta; det.className = 'alerta'; }
+      txt.append(nom, cor, det);
+      const der = document.createElement('span'); der.className = 'der';
+      der.append(etiqueta(String(f.compro || '—').replace('Full System', 'Full').replace('LUT Pack', 'LUTs'), f.estado === 'activa' ? '' : claseEstadoCuenta(f.estado)));
+      const ult = document.createElement('small'); ult.textContent = f.ultima_entrada ? 'entró ' + cuando(f.ultima_entrada) : 'no ha entrado';
+      der.append(ult);
+      b.append(ini, txt, der);
+      b.addEventListener('click', () => abrirPerfil(f.correo));
+      lista.append(b);
+    }
+  }
+
+  // ── perfil de un comprador ──
+  let perfilAbierto = null, perfilPedido = 0;
+  const perfilFondo = document.createElement('div'); perfilFondo.className = 'sx-perfil-fondo'; perfilFondo.hidden = true;
+  const perfil = document.createElement('aside'); perfil.className = 'sx-perfil'; perfil.hidden = true;
+  perfil.setAttribute('role', 'dialog'); perfil.setAttribute('aria-modal', 'true'); perfil.setAttribute('aria-label', 'Perfil del comprador');
+  $('.sx').append(perfilFondo, perfil);
+  perfilFondo.addEventListener('click', () => cerrarPerfil());
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && perfilAbierto) cerrarPerfil(); });
+  // el botón "atrás" del celular cierra el perfil en vez de salir del panel
+  addEventListener('popstate', () => { if (perfilAbierto) cerrarPerfil(true); });
+
+  const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
+  const dato = (etq, val) => { const d = el('div', 'pf-dato'); d.append(el('span', '', etq)); const b = el('b'); if (val instanceof Node) b.append(val); else b.textContent = val == null || val === '' ? '—' : val; d.append(b); return d; };
+  const fila = (izq, sub, der) => { const r = el('div', 'pf-fila'); const a = el('span'); if (izq instanceof Node) a.append(izq); else a.textContent = izq; if (sub) a.append(el('small', '', sub)); r.append(a, el('span', '', der || '')); return r; };
+  const seccion = (titulo, ...hijos) => { const s = el('section', 'pf-sec'); s.append(el('h3', '', titulo), ...hijos); return s; };
+
+  function abrirPerfil(correo) {
+    const base = cuentasVisibles.find((f) => f.correo === correo) || { correo, x: {} };
+    if (!perfilAbierto) { try { history.pushState({ perfil: correo }, ''); } catch (e) {} }
+    perfilAbierto = correo;
+    document.documentElement.classList.add('pf-abierto');
+    perfilFondo.hidden = false; perfil.hidden = false; perfil.scrollTop = 0;
+    pintarPerfil(base, null, window.SPECTRE_ADMIN ? 'cargando' : 'sin-detalle');
+    if (!window.SPECTRE_ADMIN) return;
+    const n = ++perfilPedido;
+    window.SPECTRE_ADMIN.rpc('admin_perfil', { p_correo: correo })
+      .then((d) => { if (n === perfilPedido && perfilAbierto === correo) pintarPerfil(base, d, d ? 'ok' : 'sin-detalle'); })
+      .catch(() => { if (n === perfilPedido && perfilAbierto === correo) pintarPerfil(base, null, 'error'); });
+    $('.pf-cerrar', perfil)?.focus({ preventScroll: true });
+  }
+  function cerrarPerfil(desdeAtras) {
+    if (!perfilAbierto) return;
+    perfilAbierto = null; perfilPedido++;
+    perfil.hidden = true; perfilFondo.hidden = true;
+    document.documentElement.classList.remove('pf-abierto');
+    if (!desdeAtras) { try { if (history.state && history.state.perfil) history.back(); } catch (e) {} }
+  }
+
+  function pintarPerfil(f, d, estado) {
+    perfil.replaceChildren();
+    const cerrar = el('button', 'pf-cerrar', '×'); cerrar.type = 'button'; cerrar.setAttribute('aria-label', 'Cerrar perfil');
+    cerrar.addEventListener('click', () => cerrarPerfil());
+    perfil.append(cerrar);
+
+    const compras = (d && d.compras) || [];
+    const nombre = f.nombre || (compras.find((c) => c.nombre) || {}).nombre || '';
+    const cab = el('div', 'pf-cab');
+    const ini = el('span', 'sx-ini grande', letraInicial({ nombre, correo: f.correo }));
+    const t = el('div'); t.append(el('h2', '', nombre || f.correo)); if (nombre) t.append(el('p', '', f.correo));
+    cab.append(ini, t); perfil.append(cab);
+
+    const pills = el('div', 'pf-pills');
+    if (f.estado) pills.append(etiqueta(f.estado === 'activa' ? 'Acceso activo' : f.estado.charAt(0).toUpperCase() + f.estado.slice(1), claseEstadoCuenta(f.estado)));
+    if (f.compro && f.compro !== '—') pills.append(etiqueta(f.compro));
+    if (d && d.review && d.review.estrellas) pills.append(etiqueta('★'.repeat(d.review.estrellas) + (d.review.estado === 'aprobada' || d.review.estado === 'publicada' ? ' · publicada' : ' · review')));
+    if (f.alerta) pills.append(etiqueta(f.alerta, 'mal'));
+    perfil.append(pills);
+
+    // de dónde es y cómo llegó
+    const pais = (compras.find((c) => c.pais) || {}).pais || f.x.pais;
+    const origen = (compras.slice().reverse().find((c) => c.origen) || {}).origen || f.x.canal;
+    const accesos = (d && d.accesos) || [];
+    const ua = (accesos[0] || {}).agente || f.x.agente;
+    perfil.append(seccion('Quién es',
+      (() => { const g = el('div', 'pf-datos');
+        g.append(dato('País', pais ? conBandera(pais, nombrePais(pais)) : 'Sin dato'), dato('Llegó por', canal(origen)),
+          dato('Dispositivo', ua ? equipo(ua).disp : 'Sin dato'), dato('Navegador', ua ? equipo(ua).nav : 'Sin dato'));
+        return g; })()));
+
+    // compras
+    if (compras.length) {
+      const l = el('div', 'pf-lista');
+      for (const c of compras) {
+        const monto = Number(c.monto) || 0;
+        const prueba = ['prueba', 'prueba-ui', 'manual'].includes(c.motivo || '');
+        l.append(fila(PRODUCTO[c.edicion] || c.edicion, fechaHora(c.creada) + (c.activa ? '' : ' · sin acceso') + (prueba ? ' · prueba' : ''),
+          monto ? `${DINERO(monto)} ${String(c.moneda || '').toUpperCase()}` : 'Gratis (código)'));
+      }
+      perfil.append(seccion('Compras', l));
+    } else if (estado !== 'ok') {
+      perfil.append(seccion('Compras', (() => { const l = el('div', 'pf-lista'); l.append(fila(f.compro || '—', 'Cuenta desde ' + (f.cuenta_creada || '—'), '')); return l; })()));
+    }
+
+    // actividad
+    perfil.append(seccion('Actividad',
+      (() => { const g = el('div', 'pf-datos');
+        g.append(dato('Cuenta creada', d ? fechaHora(d.creada) : (f.cuenta_creada || '—')),
+          dato('Última entrada', f.ultima_entrada ? cuando(f.ultima_entrada) : 'No ha entrado'),
+          dato('Entradas', d ? NUM(Number(d.accesos_total) || 0) : NUM(Number(f.entradas_total) || 0)),
+          dato('En las últimas 24 h', NUM(Number(f.entradas_24h) || 0)),
+          dato('Descargas', NUM(Number(d ? d.descargas_total : f.descargas_total) || 0)),
+          dato('Lugares distintos', d ? NUM(Number(d.redes_distintas) || 0) : NUM(Number(f.ips_total) || 0)));
+        return g; })()));
+
+    // dispositivos con los que ha entrado (agrupados)
+    if (accesos.length) {
+      const grupos = new Map();
+      for (const a of accesos) {
+        const e = equipo(a.agente); const g = grupos.get(e.texto) || { n: 0, ultimo: a.creada, redes: new Set() };
+        g.n++; if (a.red) g.redes.add(a.red); grupos.set(e.texto, g);
+      }
+      const l = el('div', 'pf-lista');
+      for (const [txt, g] of [...grupos].sort((a, b) => b[1].n - a[1].n)) l.append(fila(txt, `${g.n} ${g.n === 1 ? 'entrada' : 'entradas'} · ${g.redes.size} ${g.redes.size === 1 ? 'red' : 'redes'}`, cuando(g.ultimo)));
+      perfil.append(seccion('Dispositivos', l));
+    }
+
+    // descargas
+    const desc = (d && d.descargas) || [];
+    if (desc.length) {
+      const l = el('div', 'pf-lista');
+      for (const x of desc.slice(0, 15)) l.append(fila(String(x.archivo || '').replace(/^.*\//, ''), null, cuando(x.creada)));
+      perfil.append(seccion('Descargas' + (desc.length > 15 ? ' (últimas 15)' : ''), l));
+    }
+
+    const nota = estado === 'cargando' ? 'Cargando el detalle…' : estado === 'error' ? 'No se pudo cargar el detalle. Revisa tu conexión y vuelve a abrir el perfil.'
+      : estado === 'sin-detalle' ? 'El detalle completo (compras, dispositivos y descargas) se ve en el panel de spectrecolor.com/admin.'
+      : 'País según el pago en Stripe. Dispositivo y navegador según cada entrada a su cuenta. "Lugares distintos" cuenta redes de internet diferentes; la IP completa no se muestra.';
+    perfil.append(el('p', 'pf-nota', nota));
   }
 
   function dibujarSistema() {
