@@ -40,20 +40,38 @@
       }
     } catch (_) {}
   }
+  // toda petición se rinde a los 15 s: si el teléfono pausa la app a media petición, iOS a veces la deja colgada
+  // para siempre y el panel se quedaba "cargando" sin volver a pedir datos nuevos
+  const LIMITE_MS = 15000;
+  async function pedir(url, opciones) {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), LIMITE_MS);
+    try { return await fetch(url, { ...opciones, signal: ctl.signal, cache: "no-store" }); }
+    finally { clearTimeout(t); }
+  }
   async function auth(ruta, cuerpo) {
-    const r = await fetch(`${CFG.url}/auth/v1/${ruta}`, { method: "POST", headers: { apikey: CFG.llave, "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
+    const r = await pedir(`${CFG.url}/auth/v1/${ruta}`, { method: "POST", headers: { apikey: CFG.llave, "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) { const e = new Error(d.msg || d.error_description || d.message || "error"); e.codigo = d.error_code || d.code || r.status; throw e; }
     return d;
   }
+  let renovando = null;
   async function tokenVigente() {
     if (!sesion) throw Object.assign(new Error("sin sesión"), { codigo: 401 });
-    if (sesion.expires_at - Date.now() / 1000 < 60) guardarSesion(await auth("token?grant_type=refresh_token", { refresh_token: sesion.refresh_token }), sesion.recordar);
+    if (sesion.expires_at - Date.now() / 1000 < 60) {
+      if (!renovando) {
+        const s = sesion;
+        renovando = auth("token?grant_type=refresh_token", { refresh_token: s.refresh_token })
+          .then((n) => guardarSesion(n, s.recordar))
+          .finally(() => { renovando = null; });
+      }
+      await renovando;
+    }
     return sesion.access_token;
   }
   async function rpc(nombre, args) {
     const token = await tokenVigente();
-    const r = await fetch(`${CFG.url}/rest/v1/rpc/${nombre}`, { method: "POST", headers: { apikey: CFG.llave, Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify(args || {}) });
+    const r = await pedir(`${CFG.url}/rest/v1/rpc/${nombre}`, { method: "POST", headers: { apikey: CFG.llave, Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify(args || {}) });
     const d = await r.json().catch(() => null);
     if (!r.ok) throw Object.assign(new Error((d && d.message) || "error " + r.status), { codigo: (d && d.code) || r.status });
     return d;
@@ -94,16 +112,16 @@
     setParams(p) { params = { ...params, ...p }; try { localStorage.setItem(PERIODO, params.periodo); } catch (_) {} avisar(); },
     resetParams() { params = { periodo: "hoy" }; avisar(); },
     setLink() {}, // la dirección queda siempre limpia (/admin): sin #sección no salta al recargar ni delata el panel
-    refresh() { cargarVivo(); },
+    refresh() { cargarVivo(true); },
     colors: [],
   };
   addEventListener("resize", () => { clearTimeout(window.__sxAncho); window.__sxAncho = setTimeout(avisar, 120); });
 
   // ── carga de datos ──
-  let cargandoVivo = false;
-  async function cargarVivo() {
-    if (cargandoVivo) return;
-    cargandoVivo = true; refrescando = true; avisar();
+  let cargandoVivo = 0; // hora en que empezó la carga en curso (0 = ninguna)
+  async function cargarVivo(forzar) {
+    if (cargandoVivo && !forzar && Date.now() - cargandoVivo < 40000) return; // una carga a la vez, pero nunca atorada
+    const mia = cargandoVivo = Date.now(); refrescando = true; avisar();
     try {
       const r = await rpc("admin_vivo");
       crudo.ventas = { status: "ok", data: r.ventas || [] };
@@ -115,7 +133,8 @@
       try { const m = await rpc("admin_meta"); crudo.meta = { status: "ok", data: m ? [m] : [] }; } catch (e) { /* sin tarjeta de Meta */ }
       guardarCopia();
     } catch (e) { if (!manejarError(e)) { crudo.ventas = crudo.ventas || { status: "error", data: [] }; } }
-    refrescando = false; cargandoVivo = false; avisar();
+    if (cargandoVivo === mia) { refrescando = false; cargandoVivo = 0; }
+    avisar();
   }
   async function cargarArchivos() {
     try {
@@ -255,9 +274,12 @@
       revisarVersion();
       document.body.classList.add("por-contar");
       if (window.SX && window.SX.reanimar) window.SX.reanimar();
-      Promise.all([cargarVivo(), cargarArchivos()]).then(animarDinero, () => document.body.classList.remove("por-contar"));
-    } else cargarVivo();
+      Promise.all([cargarVivo(true), cargarArchivos()]).then(animarDinero, () => document.body.classList.remove("por-contar"));
+    } else cargarVivo(true);
   });
+  // con la app abierta: al recuperar internet, o al volver a la ventana en la computadora
+  addEventListener("online", () => { if (sesion && !$("#dash-root").hidden) cargarVivo(true); });
+  addEventListener("focus", () => { if (sesion && !$("#dash-root").hidden) cargarVivo(); });
   addEventListener("pageshow", (ev) => { if (ev.persisted && sesion && !$("#dash-root").hidden) { ocultaDesde = 1; document.dispatchEvent(new Event("visibilitychange")); } });
   function salir(mensaje) {
     borrarSesion(); clearInterval(relojVivo); clearInterval(relojArchivos);
