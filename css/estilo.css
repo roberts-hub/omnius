@@ -2248,7 +2248,9 @@ html.con-fin-ano .pagina-producto .precio .desc { order: 3; flex-basis: 100%; fo
 @media (prefers-reduced-motion: reduce) { html.con-fin-ano .pagina-producto .precio, .fin-ano-sello { animation: none; } }
 /* toque navideño sutil en el precio: nieve tenue que cae dentro del recuadro, brillo cálido y un destello */
 html.con-fin-ano .pagina-producto .precio { position: relative; overflow: hidden; isolation: isolate; }
-.fin-ano-nieve { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.fin-ano-nieve { display: none; }
+/* la nieve solo existe dentro del recuadro del precio; nunca puede salirse a la página */
+html.con-fin-ano .pagina-producto .precio > .fin-ano-nieve { display: block; position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
 .fin-ano-nieve::before, .fin-ano-nieve::after {
   content: ""; position: absolute; inset: -120px 0 0; opacity: 0.75;
   background-image:
