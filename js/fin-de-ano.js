@@ -9,6 +9,10 @@
   const DESCUENTO = 0.3;
   if (Date.now() >= VENCE || navigator.webdriver) return;
   window.SPECTRE_PROMO = { codigo: CODIGO, vence: VENCE };
+  document.documentElement.classList.add("con-fin-ano"); // estilos de la promo (precio, nieve); la barra usa con-fin-ano-barra
+  // si la página sigue abierta cuando acaba la promo, se recarga sola y todo vuelve a como era (precios normales, sin nieve ni etiquetas)
+  const falta0 = VENCE - Date.now();
+  if (falta0 < 2147483647) setTimeout(() => location.reload(), falta0 + 1500);
 
   const es = /^es/i.test(document.documentElement.lang || "");
   const T = es
@@ -80,7 +84,7 @@
   const nums = [...barra.querySelectorAll(".fin-ano-num")];
   const pintar = () => {
     const falta = VENCE - Date.now();
-    if (falta <= 0) { barra.remove(); document.documentElement.classList.remove("con-fin-ano"); return false; }
+    if (falta <= 0) { barra.remove(); document.documentElement.classList.remove("con-fin-ano-barra"); return false; }
     const s = Math.floor(falta / 1000), v = [Math.floor(s / 86400), Math.floor((s % 86400) / 3600), Math.floor((s % 3600) / 60), s % 60];
     v.forEach((n, i) => {
       const t = dos(n);
@@ -98,7 +102,7 @@
   cerrar.addEventListener("click", (e) => {
     e.preventDefault(); e.stopPropagation();
     try { sessionStorage.setItem("spectre-fin-ano-cerrada", "1"); } catch (_) {}
-    barra.remove(); document.documentElement.classList.remove("con-fin-ano");
+    barra.remove(); document.documentElement.classList.remove("con-fin-ano-barra");
   });
   barra.append(cerrar);
   let cerrada = false;
@@ -106,7 +110,7 @@
   const poner = () => {
     if (cerrada) return;
     document.body.prepend(barra);
-    document.documentElement.classList.add("con-fin-ano");
+    document.documentElement.classList.add("con-fin-ano-barra");
     setTimeout(() => barra.classList.add("entra"), 80); // entrada: baja, brillo y números
     if (pintar()) { const t = setInterval(() => { if (!pintar()) clearInterval(t); }, 1000); }
   };

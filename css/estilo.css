@@ -2164,9 +2164,9 @@ html.promo-fija, html.promo-fija body { overflow: hidden; }
 
 /* ── promo de fin de año (js/fin-de-ano.js): barra arriba, color hueso, texto + cuenta regresiva grande ── */
 :root { --fin-ano-alto: 0px; }
-html.con-fin-ano { --fin-ano-alto: 52px; }
-html.con-fin-ano body { padding-top: var(--fin-ano-alto); }
-html.con-fin-ano .cabecera { top: var(--fin-ano-alto); }
+html.con-fin-ano-barra { --fin-ano-alto: 52px; }
+html.con-fin-ano-barra body { padding-top: var(--fin-ano-alto); }
+html.con-fin-ano-barra .cabecera { top: var(--fin-ano-alto); }
 .fin-ano {
   position: fixed; top: 0; left: 0; right: 0; z-index: 60; height: var(--fin-ano-alto); overflow: hidden;
   display: flex; align-items: center; justify-content: center; gap: clamp(18px, 3vw, 36px);
@@ -2202,7 +2202,7 @@ a.fin-ano:hover b { text-decoration: underline; text-underline-offset: 4px; text
 a.fin-ano:focus-visible { outline: 2px solid var(--fondo); outline-offset: -5px; }
 .edicion-antes { margin-left: 6px; font-size: 0.85em; font-weight: 300; color: var(--greige); text-decoration: line-through; }
 @media (max-width: 760px) {
-  html.con-fin-ano { --fin-ano-alto: 50px; }
+  html.con-fin-ano-barra { --fin-ano-alto: 50px; }
   .fin-ano { justify-content: space-between; gap: 10px; }
   .fin-ano b { font-size: 12.5px; letter-spacing: 0.01em; }
   .fin-ano-nota { font-size: 8.6px; letter-spacing: 0; }
