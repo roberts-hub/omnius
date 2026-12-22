@@ -12,8 +12,8 @@
 
   const es = /^es/i.test(document.documentElement.lang || "");
   const T = es
-    ? { titulo: "Fin de año", oferta: "30% en todo SPECTRE", nota: "Se aplica solo al pagar", d: "d", aria: "Faltan" }
-    : { titulo: "End of year", oferta: "30% off all of SPECTRE", nota: "Applied automatically at checkout", d: "d", aria: "Ends in" };
+    ? { titulo: "30% Venta de fin de año", nota: "[Código aplicado automáticamente al pagar]", corta: "[Se aplica solo al pagar]", u: ["Días", "Hrs", "Min", "Seg"], aria: "Faltan" }
+    : { titulo: "30% End of year sale", nota: "[Code Auto Applied At Checkout]", corta: "[Auto applied at checkout]", u: ["Days", "Hrs", "Mins", "Secs"], aria: "Ends in" };
   const enCompra = !!document.querySelector("[data-ediciones]");
   const dos = (n) => String(n).padStart(2, "0");
 
@@ -31,12 +31,28 @@
       if (!nuevo) return;
       o.dataset.precio = nuevo;
       o.dataset.anterior = base;
-      o.dataset.ahorro = es ? "FIN DE AÑO · 30% MENOS" : "END OF YEAR · 30% OFF";
+      const monto = "$" + (Math.round(Number(base.slice(1)) * DESCUENTO * 100) / 100).toFixed(2).replace(/\.00$/, "");
+      o.dataset.ahorro = es ? `FIN DE AÑO · AHORRAS ${monto}` : `END OF YEAR · YOU SAVE ${monto}`;
       const linea = o.closest(".edicion") && o.closest(".edicion").querySelector(".edicion-precio");
       if (linea) { linea.textContent = nuevo + " "; const s = document.createElement("s"); s.className = "edicion-antes"; s.textContent = base; linea.append(s); }
     });
     const marcada = document.querySelector('[data-ediciones] input[name="edicion"]:checked');
     if (marcada) document.querySelectorAll("[data-oferta-texto]").forEach((el) => { const t = marcada.dataset[el.dataset.ofertaTexto]; if (t) el.textContent = t; });
+    // etiqueta en la caja y aviso junto al botón de pago (el precio enmarcado lo hace el CSS)
+    const escena = document.querySelector(".caja-escena");
+    if (escena) {
+      const sello = document.createElement("span");
+      sello.className = "fin-ano-sello"; sello.setAttribute("aria-hidden", "true");
+      sello.textContent = es ? "Fin de año · −30%" : "End of year · −30%";
+      escena.append(sello);
+    }
+    const boton = document.getElementById("cta-comprar");
+    if (boton) {
+      const aviso = document.createElement("p");
+      aviso.className = "fin-ano-aplicado";
+      aviso.innerHTML = es ? `<span aria-hidden="true">✓</span> Código <b>${CODIGO}</b> aplicado automáticamente al pagar` : `<span aria-hidden="true">✓</span> Code <b>${CODIGO}</b> auto applied at checkout`;
+      boton.before(aviso);
+    }
     // tabla comparativa
     document.querySelectorAll("th span").forEach((s) => { const n = conDescuento(s.textContent.trim()); if (n) s.textContent = n; });
   }
@@ -45,20 +61,41 @@
   const barra = document.createElement(enCompra ? "div" : "a");
   barra.className = "fin-ano";
   if (!enCompra) { barra.href = es ? "/es/get" : "/get"; barra.dataset.umamiEvent = "fin-de-ano-barra"; }
-  barra.innerHTML = `<span class="fin-ano-texto"><b>${T.titulo}</b><span class="fin-ano-punto" aria-hidden="true">·</span><span>${T.oferta}</span><span class="fin-ano-nota">${T.nota}</span></span>
-    <span class="fin-ano-reloj" role="timer"></span>`;
+  const celda = (u) => `<span class="fin-ano-celda"><span class="fin-ano-num">00</span><span class="fin-ano-unidad">${u}</span></span>`;
+  barra.innerHTML = `<span class="fin-ano-texto"><b>${T.titulo}</b><span class="fin-ano-nota"><span class="fin-ano-larga">${T.nota}</span><span class="fin-ano-corta">${T.corta}</span></span></span>
+    <span class="fin-ano-reloj" role="timer">${T.u.map(celda).join('<span class="fin-ano-sep" aria-hidden="true">:</span>')}</span>`;
   const reloj = barra.querySelector(".fin-ano-reloj");
+  const nums = [...barra.querySelectorAll(".fin-ano-num")];
   const pintar = () => {
     const falta = VENCE - Date.now();
     if (falta <= 0) { barra.remove(); document.documentElement.classList.remove("con-fin-ano"); return false; }
-    const s = Math.floor(falta / 1000), d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
-    reloj.textContent = `${d}${T.d} ${dos(h)}:${dos(m)}:${dos(x)}`;
-    reloj.setAttribute("aria-label", `${T.aria} ${d} ${es ? "días" : "days"}, ${h} h ${m} min`);
+    const s = Math.floor(falta / 1000), v = [Math.floor(s / 86400), Math.floor((s % 86400) / 3600), Math.floor((s % 3600) / 60), s % 60];
+    v.forEach((n, i) => {
+      const t = dos(n);
+      if (nums[i].textContent !== t) {
+        nums[i].textContent = t;
+        nums[i].classList.remove("cambia"); void nums[i].offsetWidth; nums[i].classList.add("cambia"); // pequeño salto en cada cambio
+      }
+    });
+    reloj.setAttribute("aria-label", `${T.aria} ${v[0]} ${es ? "días" : "days"}, ${v[1]} h ${v[2]} min`);
     return true;
   };
+  const cerrar = document.createElement("button");
+  cerrar.type = "button"; cerrar.className = "fin-ano-x"; cerrar.setAttribute("aria-label", es ? "Cerrar aviso" : "Close banner");
+  cerrar.innerHTML = '<span aria-hidden="true">×</span>';
+  cerrar.addEventListener("click", (e) => {
+    e.preventDefault(); e.stopPropagation();
+    try { sessionStorage.setItem("spectre-fin-ano-cerrada", "1"); } catch (_) {}
+    barra.remove(); document.documentElement.classList.remove("con-fin-ano");
+  });
+  barra.append(cerrar);
+  let cerrada = false;
+  try { cerrada = sessionStorage.getItem("spectre-fin-ano-cerrada") === "1"; } catch (_) {}
   const poner = () => {
+    if (cerrada) return;
     document.body.prepend(barra);
     document.documentElement.classList.add("con-fin-ano");
+    setTimeout(() => barra.classList.add("entra"), 80); // entrada: baja, brillo y números
     if (pintar()) { const t = setInterval(() => { if (!pintar()) clearInterval(t); }, 1000); }
   };
   if (document.body) poner(); else document.addEventListener("DOMContentLoaded", poner);
