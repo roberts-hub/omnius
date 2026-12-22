@@ -2274,3 +2274,14 @@ html.con-fin-ano .pagina-producto .precio .actual {
   .fin-ano-nieve::before, .fin-ano-nieve::after, .fin-ano-destello { animation: none; }
   html.con-fin-ano .pagina-producto .precio .actual { animation: none; background-position: 100% 0; }
 }
+/* acento navideño en rojo arándano: "30%" en la barra, recuadro del precio, etiqueta de la caja y la palomita */
+:root { --navidad: #c2272f; --navidad-claro: #e0484f; }
+.fin-ano-rojo { color: var(--navidad); }
+html.con-fin-ano .pagina-producto .precio {
+  border-color: rgba(194, 39, 47, 0.75);
+  background: radial-gradient(120% 140% at 0% 0%, rgba(194, 39, 47, 0.2), rgba(194, 39, 47, 0.04) 60%), rgba(234, 224, 197, 0.03);
+  box-shadow: 0 0 0 1px rgba(194, 39, 47, 0.15), 0 10px 34px -12px rgba(194, 39, 47, 0.45);
+}
+html.con-fin-ano .pagina-producto .precio .desc { color: var(--navidad-claro); opacity: 1; }
+.fin-ano-sello { background: var(--navidad); color: #fbf3e2; }
+.fin-ano-aplicado span { background: var(--navidad); color: #fbf3e2; }

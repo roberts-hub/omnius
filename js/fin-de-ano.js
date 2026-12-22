@@ -16,8 +16,8 @@
 
   const es = /^es/i.test(document.documentElement.lang || "");
   const T = es
-    ? { titulo: "30% Venta de fin de año", nota: "[Código aplicado automáticamente al pagar]", corta: "[Se aplica solo al pagar]", u: ["Días", "Hrs", "Min", "Seg"], aria: "Faltan" }
-    : { titulo: "30% End of year sale", nota: "[Code Auto Applied At Checkout]", corta: "[Auto applied at checkout]", u: ["Days", "Hrs", "Mins", "Secs"], aria: "Ends in" };
+    ? { titulo: "Venta de fin de año", nota: "[Código aplicado automáticamente al pagar]", corta: "[Se aplica solo al pagar]", u: ["Días", "Hrs", "Min", "Seg"], aria: "Faltan" }
+    : { titulo: "End of year sale", nota: "[Code Auto Applied At Checkout]", corta: "[Auto applied at checkout]", u: ["Days", "Hrs", "Mins", "Secs"], aria: "Ends in" };
   const enCompra = !!document.querySelector("[data-ediciones]");
   const dos = (n) => String(n).padStart(2, "0");
 
@@ -78,7 +78,7 @@
   barra.className = "fin-ano";
   if (!enCompra) { barra.href = es ? "/es/get" : "/get"; barra.dataset.umamiEvent = "fin-de-ano-barra"; }
   const celda = (u) => `<span class="fin-ano-celda"><span class="fin-ano-num">00</span><span class="fin-ano-unidad">${u}</span></span>`;
-  barra.innerHTML = `<span class="fin-ano-texto"><b>${T.titulo}</b><span class="fin-ano-nota"><span class="fin-ano-larga">${T.nota}</span><span class="fin-ano-corta">${T.corta}</span></span></span>
+  barra.innerHTML = `<span class="fin-ano-texto"><b><span class="fin-ano-rojo">30%</span> ${T.titulo}</b><span class="fin-ano-nota"><span class="fin-ano-larga">${T.nota}</span><span class="fin-ano-corta">${T.corta}</span></span></span>
     <span class="fin-ano-reloj" role="timer">${T.u.map(celda).join('<span class="fin-ano-sep" aria-hidden="true">:</span>')}</span>`;
   const reloj = barra.querySelector(".fin-ano-reloj");
   const nums = [...barra.querySelectorAll(".fin-ano-num")];
