@@ -39,6 +39,18 @@
     const marcada = document.querySelector('[data-ediciones] input[name="edicion"]:checked');
     if (marcada) document.querySelectorAll("[data-oferta-texto]").forEach((el) => { const t = marcada.dataset[el.dataset.ofertaTexto]; if (t) el.textContent = t; });
     // etiqueta en la caja y aviso junto al botón de pago (el precio enmarcado lo hace el CSS)
+    // toque de temporada en el precio: nieve muy tenue dentro del recuadro y un destello junto al precio
+    const recuadro = document.querySelector(".pagina-producto .precio");
+    const actual = recuadro && recuadro.querySelector(".actual");
+    if (actual) {
+      const nieve = document.createElement("span");
+      nieve.className = "fin-ano-nieve"; nieve.setAttribute("aria-hidden", "true");
+      recuadro.prepend(nieve);
+      const destello = document.createElement("span");
+      destello.className = "fin-ano-destello"; destello.setAttribute("aria-hidden", "true");
+      destello.textContent = "✦";
+      actual.after(destello);
+    }
     const escena = document.querySelector(".caja-escena");
     if (escena) {
       const sello = document.createElement("span");
