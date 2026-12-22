@@ -90,7 +90,9 @@ const CODIGO = (() => {
   } catch (_) {}
   return "";
 })();
-const conCodigo = (u) => (CODIGO && u && u.includes("buy.stripe.com") ? u + (u.includes("?") ? "&" : "?") + "prefilled_promo_code=" + encodeURIComponent(CODIGO) : u);
+// promo vigente para todos (js/fin-de-ano.js → window.SPECTRE_PROMO); un código propio por link manda sobre ella
+const codigoPromo = () => { const p = window.SPECTRE_PROMO; return p && Date.now() < p.vence && /^[A-Z0-9-]{3,30}$/.test(p.codigo || "") ? p.codigo : ""; };
+const conCodigo = (u) => { const c = CODIGO || codigoPromo(); return c && u && u.includes("buy.stripe.com") ? u + (!u.includes("?") ? "?" : /[?&]$/.test(u) ? "" : "&") + "prefilled_promo_code=" + encodeURIComponent(c) : u; };
 const urlDe = (b) => conCodigo(conOrigen(conIdioma(CHECKOUT_URLS[b.dataset.checkout || edicion])));
 // el clic en "comprar" también lleva la fuente en Umami (embudo por canal)
 if (ORIGEN) botonesCheckout.forEach((b) => b.setAttribute("data-umami-event-origen", ORIGEN.replace(/^src_/, "")));

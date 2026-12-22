@@ -2161,3 +2161,28 @@ section.looks { max-width: var(--ancho); margin: 0 auto; padding: clamp(80px, 9v
 html.promo-fija, html.promo-fija body { overflow: hidden; }
 .promo-caja { overscroll-behavior: contain; }
 @media (prefers-reduced-motion: reduce) { .promo-caja, .promo-velo { transition: none; } }
+
+/* ── promo de fin de año (js/fin-de-ano.js): barra delgada arriba, color hueso, cuenta regresiva en mono ── */
+:root { --fin-ano-alto: 0px; }
+html.con-fin-ano { --fin-ano-alto: 36px; }
+html.con-fin-ano body { padding-top: var(--fin-ano-alto); }
+html.con-fin-ano .cabecera { top: var(--fin-ano-alto); }
+.fin-ano {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 60; height: var(--fin-ano-alto);
+  display: flex; align-items: center; justify-content: center; gap: clamp(14px, 3vw, 40px);
+  padding: 0 var(--margen); background: var(--hueso); color: var(--fondo); text-decoration: none;
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap;
+}
+.fin-ano-texto { display: inline-flex; align-items: baseline; gap: 10px; min-width: 0; overflow: hidden; }
+.fin-ano b { font-weight: 600; }
+.fin-ano-punto { opacity: 0.45; }
+.fin-ano-nota { text-transform: none; letter-spacing: 0.02em; opacity: 0.62; margin-left: 6px; }
+.fin-ano-reloj { font-variant-numeric: tabular-nums; letter-spacing: 0.08em; font-weight: 600; padding-left: clamp(14px, 3vw, 40px); border-left: 1px solid rgba(11, 11, 10, 0.18); }
+a.fin-ano:hover .fin-ano-texto > span:not(.fin-ano-punto):not(.fin-ano-nota) { text-decoration: underline; text-underline-offset: 3px; }
+a.fin-ano:focus-visible { outline: 2px solid var(--fondo); outline-offset: -4px; }
+.edicion-antes { margin-left: 6px; font-size: 0.85em; font-weight: 300; color: var(--greige); text-decoration: line-through; }
+@media (max-width: 760px) {
+  .fin-ano { font-size: 10px; letter-spacing: 0.1em; justify-content: space-between; }
+  .fin-ano-nota, .fin-ano b, .fin-ano-punto { display: none; }
+  .fin-ano-reloj { padding-left: 12px; }
+}
