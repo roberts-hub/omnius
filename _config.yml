@@ -8,3 +8,4 @@ exclude:
   - .gitignore
   - supabase
   - COMO-FUNCIONA.md
+  - CLAUDE.md
